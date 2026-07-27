@@ -18,10 +18,22 @@
             <div class="header-content">
                 <h1 class="logo">
                     <i class="fas fa-book-open"></i>
-                    PDF RAG Chatbot
+                    <span data-i18n="logoTitle">PDF RAG Chatbot</span>
                 </h1>
                 <div class="header-actions">
                     {% block header_actions %}{% endblock %}
+                    
+                    <!-- Language Switcher -->
+                    <div class="language-dropdown-wrapper">
+                        <i class="fas fa-globe lang-icon"></i>
+                        <select id="uiLangSelect" class="ui-lang-select" title="Change Language">
+                            <option value="en">English</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                        </select>
+                    </div>
+
                     <button class="theme-toggle" id="themeToggle" title="Toggle Dark/Light Mode">
                         <i class="fas fa-moon"></i>
                     </button>
@@ -34,11 +46,228 @@
         </main>
 
         <footer class="footer">
-            <p><i class="fas fa-copyright"></i> 2026 PDF RAG Chatbot. Powered by LangChain & Ollama</p>
+            <p><i class="fas fa-copyright"></i> <span data-i18n="copyright">2026 PDF RAG Chatbot. Powered by LangChain & Ollama</span></p>
         </footer>
     </div>
 
     <script>
+        // UI Translations Data
+        const translations = {
+            en: {
+                logoTitle: "PDF RAG Chatbot",
+                copyright: "2026 PDF RAG Chatbot. Powered by LangChain & Ollama",
+                // Upload Page
+                uploadTitle: "Upload PDF Documents",
+                uploadSubtitle: "Upload one or more PDF files to start chatting with your documents",
+                dragDropText: "Drag and drop your PDFs here",
+                orText: "or",
+                browseBtn: "Browse Files",
+                maxSizeText: "Maximum file size: 50MB per file",
+                uploadedFilesTitle: "Uploaded Files",
+                deleteBtn: "Delete",
+                startChattingBtn: "Start Chatting",
+                uploadAtLeastOne: "Upload at least one PDF file to continue",
+                processingDocs: "Processing documents...",
+                // Chat Page
+                greetingText: "Hello! I'm ready to answer questions about your uploaded documents.",
+                tipText: "Ask me anything related to the content of your PDFs.",
+                inputPlaceholder: "Ask a question about your documents...",
+                sendBtn: "Send",
+                thinkingText: "Thinking...",
+                sourcesText: "Sources:",
+                settingsTitle: "RAG Tuning Parameters",
+                chunkSizeLabel: "Chunk Size",
+                chunkOverlapLabel: "Chunk Overlap",
+                topKLabel: "Retrieval Top K",
+                tempLabel: "LLM Temperature",
+                promptLabel: "System Prompt Template",
+                llmModelLabel: "Ollama LLM Model",
+                embedModelLabel: "Ollama Embed Model",
+                saveSettingsBtn: "Save & Apply Settings",
+                rebuildIndexBtn: "Save & Rebuild Index",
+                exportBtn: "Export Chat",
+                exportTxt: "Export as TXT",
+                exportJson: "Export as JSON",
+                exportMd: "Export as Markdown",
+                printBtn: "Print Chat",
+                clearChatBtn: "Clear Chat History",
+                backToUpload: "Back to Upload",
+                languageLabel: "Response Language",
+                rebuildWarn: "Changing Chunking or Embedding settings requires rebuilding the index.",
+                activeDocs: "document(s) loaded"
+            },
+            es: {
+                logoTitle: "Chatbot PDF RAG",
+                copyright: "2026 Chatbot PDF RAG. Desarrollado con LangChain y Ollama",
+                // Upload Page
+                uploadTitle: "Cargar Documentos PDF",
+                uploadSubtitle: "Cargue uno o más archivos PDF para comenzar a chatear con sus documentos",
+                dragDropText: "Arrastre y suelte sus PDFs aquí",
+                orText: "o",
+                browseBtn: "Buscar Archivos",
+                maxSizeText: "Tamaño máximo de archivo: 50MB por archivo",
+                uploadedFilesTitle: "Archivos Cargados",
+                deleteBtn: "Eliminar",
+                startChattingBtn: "Comenzar a Chatear",
+                uploadAtLeastOne: "Cargue al menos un archivo PDF para continuar",
+                processingDocs: "Procesando documentos...",
+                // Chat Page
+                greetingText: "¡Hola! Estoy listo para responder preguntas sobre sus documentos cargados.",
+                tipText: "Pregúnteme cualquier cosa relacionada con el contenido de sus PDFs.",
+                inputPlaceholder: "Haga una pregunta sobre sus documentos...",
+                sendBtn: "Enviar",
+                thinkingText: "Pensando...",
+                sourcesText: "Fuentes:",
+                settingsTitle: "Parámetros RAG",
+                chunkSizeLabel: "Tamaño del Fragmento",
+                chunkOverlapLabel: "Superposición del Fragmento",
+                topKLabel: "Top K de Recuperación",
+                tempLabel: "Temperatura del LLM",
+                promptLabel: "Plantilla de Prompt del Sistema",
+                llmModelLabel: "Modelo LLM de Ollama",
+                embedModelLabel: "Modelo de Embedding de Ollama",
+                saveSettingsBtn: "Guardar y Aplicar",
+                rebuildIndexBtn: "Guardar y Reconstruir Índice",
+                exportBtn: "Exportar Chat",
+                exportTxt: "Exportar como TXT",
+                exportJson: "Exportar como JSON",
+                exportMd: "Exportar como Markdown",
+                printBtn: "Imprimir Chat",
+                clearChatBtn: "Limpiar Historial",
+                backToUpload: "Volver a Cargar",
+                languageLabel: "Idioma de Respuesta",
+                rebuildWarn: "Cambiar la configuración de fragmentación o embedding requiere reconstruir el índice.",
+                activeDocs: "documento(s) cargados"
+            },
+            fr: {
+                logoTitle: "Chatbot PDF RAG",
+                copyright: "2026 Chatbot PDF RAG. Propulsé par LangChain & Ollama",
+                // Upload Page
+                uploadTitle: "Télécharger des Documents PDF",
+                uploadSubtitle: "Téléchargez un ou plusieurs fichiers PDF pour commencer à discuter avec vos documents",
+                dragDropText: "Glissez-déposez vos fichiers PDF ici",
+                orText: "ou",
+                browseBtn: "Parcourir les Fichiers",
+                maxSizeText: "Taille maximale du fichier : 50 Mo par fichier",
+                uploadedFilesTitle: "Fichiers Téléchargés",
+                deleteBtn: "Supprimer",
+                startChattingBtn: "Commencer à Discuter",
+                uploadAtLeastOne: "Téléchargez au moins un fichier PDF pour continuer",
+                processingDocs: "Traitement des documents...",
+                // Chat Page
+                greetingText: "Bonjour ! Je suis prêt à répondre aux questions sur vos documents.",
+                tipText: "Posez-moi des questions sur le contenu de vos PDF.",
+                inputPlaceholder: "Posez une question sur vos documents...",
+                sendBtn: "Envoyer",
+                thinkingText: "Réflexion...",
+                sourcesText: "Sources :",
+                settingsTitle: "Paramètres RAG",
+                chunkSizeLabel: "Taille des Blocs",
+                chunkOverlapLabel: "Recouvrement des Blocs",
+                topKLabel: "Top K de Récupération",
+                tempLabel: "Température LLM",
+                promptLabel: "Modèle de Prompt Système",
+                llmModelLabel: "Modèle LLM Ollama",
+                embedModelLabel: "Modèle d'Embedding Ollama",
+                saveSettingsBtn: "Enregistrer et Appliquer",
+                rebuildIndexBtn: "Enregistrer et Reconstruire l'Index",
+                exportBtn: "Exporter le Chat",
+                exportTxt: "Exporter en TXT",
+                exportJson: "Exporter en JSON",
+                exportMd: "Exporter en Markdown",
+                printBtn: "Imprimer le Chat",
+                clearChatBtn: "Effacer l'Historique",
+                backToUpload: "Retour au Téléchargement",
+                languageLabel: "Langue de Réponse",
+                rebuildWarn: "La modification des blocs ou d'embedding nécessite la reconstruction de l'index.",
+                activeDocs: "document(s) chargé(s)"
+            },
+            de: {
+                logoTitle: "PDF RAG Chatbot",
+                copyright: "2026 PDF RAG Chatbot. Unterstützt durch LangChain & Ollama",
+                // Upload Page
+                uploadTitle: "PDF-Dokumente hochladen",
+                uploadSubtitle: "Laden Sie eine oder mehrere PDF-Dateien hoch, um mit Ihren Dokumenten zu chatten",
+                dragDropText: "Ziehen Sie Ihre PDFs hierher",
+                orText: "oder",
+                browseBtn: "Dateien durchsuchen",
+                maxSizeText: "Maximale Dateigröße: 50 MB pro Datei",
+                uploadedFilesTitle: "Hochgeladene Dateien",
+                deleteBtn: "Löschen",
+                startChattingBtn: "Chat starten",
+                uploadAtLeastOne: "Laden Sie mindestens eine PDF-Datei hoch, um fortzufahren",
+                processingDocs: "Dokumente werden verarbeitet...",
+                // Chat Page
+                greetingText: "Hallo! Ich bin bereit, Fragen zu Ihren hochgeladenen Dokumenten zu beantworten.",
+                tipText: "Fragen Sie mich alles zum Inhalt Ihrer PDFs.",
+                inputPlaceholder: "Stellen Sie eine Frage zu Ihren Dokumenten...",
+                sendBtn: "Senden",
+                thinkingText: "Nachdenken...",
+                sourcesText: "Quellen:",
+                settingsTitle: "RAG-Parameter anpassen",
+                chunkSizeLabel: "Fragmentgröße",
+                chunkOverlapLabel: "Fragmentüberlappung",
+                topKLabel: "Abruf Top K",
+                tempLabel: "LLM Temperatur",
+                promptLabel: "System-Prompt-Vorlage",
+                llmModelLabel: "Ollama LLM Modell",
+                embedModelLabel: "Ollama Embed Modell",
+                saveSettingsBtn: "Einstellungen speichern",
+                rebuildIndexBtn: "Speichern & Index neu aufbauen",
+                exportBtn: "Chat exportieren",
+                exportTxt: "Als TXT exportieren",
+                exportJson: "Als JSON exportieren",
+                exportMd: "Als Markdown exportieren",
+                printBtn: "Chat drucken",
+                clearChatBtn: "Verlauf löschen",
+                backToUpload: "Zurück zum Upload",
+                languageLabel: "Antwortsprache",
+                rebuildWarn: "Änderungen an Fragmenten oder Embeddings erfordern einen Neuaufbau des Index.",
+                activeDocs: "Dokument(e) geladen"
+            }
+        };
+
+        // Initialize and apply translations
+        function setLanguage(lang) {
+            localStorage.setItem('ui_lang', lang);
+            document.getElementById('uiLangSelect').value = lang;
+            
+            // Translate all elements with data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[lang] && translations[lang][key]) {
+                    el.textContent = translations[lang][key];
+                }
+            });
+            
+            // Update placeholders
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (translations[lang] && translations[lang][key]) {
+                    el.setAttribute('placeholder', translations[lang][key]);
+                }
+            });
+
+            // Dispatch global event for pages to update if needed
+            window.dispatchEvent(new CustomEvent('languagechanged', { detail: lang }));
+        }
+
+        // Language Dropdown Event
+        document.getElementById('uiLangSelect').addEventListener('change', (e) => {
+            setLanguage(e.target.value);
+            
+            // Sync with backend response language if appropriate
+            fetch('/update-settings', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ language: e.target.value === 'en' ? 'English' : e.target.value === 'es' ? 'Spanish' : e.target.value === 'fr' ? 'French' : 'German' })
+            });
+        });
+
+        // Initialize language
+        const defaultLang = localStorage.getItem('ui_lang') || 'en';
+        setLanguage(defaultLang);
+
         // Theme Management
         (function() {
             const themeToggle = document.getElementById('themeToggle');

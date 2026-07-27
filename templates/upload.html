@@ -1,204 +1,90 @@
-{% extends "base.html" %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF RAG</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>PDF RAG Assistant</h1>
+    <p>Upload PDFs, build a persistent vector store, and ask questions in your preferred language.</p>
 
-{% block title %}Upload Documents - PDF RAG Chatbot{% endblock %}
+    <form id="upload-form" enctype="multipart/form-data">
+      <input type="file" name="files" multiple accept="application/pdf">
+      <button type="submit">Upload PDFs</button>
+    </form>
 
-{% block content %}
-<div class="upload-container">
-    <div class="upload-section">
-        <h2><i class="fas fa-file-pdf"></i> Upload PDF Documents</h2>
-        <p class="subtitle">Upload one or more PDF files to start chatting with your documents</p>
+    <div id="upload-status" class="status"></div>
 
-        <!-- File Upload Area -->
-        <div class="upload-area" id="uploadArea">
-            <i class="fas fa-cloud-arrow-up upload-icon"></i>
-            <h3>Drag and drop your PDFs here</h3>
-            <p>or</p>
-            <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;">
-            <button class="btn btn-secondary" id="browseBtn">
-                <i class="fas fa-folder-open"></i>
-                Browse Files
-            </button>
-            <p class="upload-info">
-                <i class="fas fa-info-circle"></i>
-                Maximum file size: 50MB per file
-            </p>
-        </div>
+    <section class="card">
+      <h2>Current Files</h2>
+      <ul>
+        {% for file in files %}
+          <li>{{ file }}
+            <form action="{{ url_for('delete_document', filename=file) }}" method="post" style="display:inline;">
+              <button type="submit">Delete</button>
+            </form>
+          </li>
+        {% else %}
+          <li>No PDFs uploaded yet.</li>
+        {% endfor %}
+      </ul>
+    </section>
 
-        <!-- Status Messages -->
-        <div id="statusMessage" class="status-message" style="display: none;"></div>
+    <section class="card">
+      <h2>RAG Settings</h2>
+      <form id="settings-form" class="settings-grid">
+        <label>LLM model <input name="llm_model" value="{{ settings.llm_model }}"></label>
+        <label>Embedding model <input name="embedding_model" value="{{ settings.embedding_model }}"></label>
+        <label>Chunk size <input name="chunk_size" value="{{ settings.chunk_size }}" type="number"></label>
+        <label>Chunk overlap <input name="chunk_overlap" value="{{ settings.chunk_overlap }}" type="number"></label>
+        <label>Top K <input name="top_k" value="{{ settings.top_k }}" type="number"></label>
+        <label>Temperature <input name="temperature" step="0.1" value="{{ settings.temperature }}" type="number"></label>
+        <label>Language <input name="language" value="{{ settings.language }}"></label>
+        <label>Prompt template <textarea name="prompt_template">{{ settings.prompt_template }}</textarea></label>
+        <button type="submit">Save Settings</button>
+      </form>
+      <div id="settings-status" class="status"></div>
+    </section>
 
-        <!-- Uploaded Files List -->
-        {% if uploaded_files %}
-        <div class="files-section">
-            <h3><i class="fas fa-cube"></i> Uploaded Files ({{ uploaded_files|length }})</h3>
-            <ul class="files-list">
-                {% for file in uploaded_files %}
-                <li class="file-item">
-                    <span class="file-name">
-                        <i class="fas fa-file-pdf file-icon"></i>
-                        <span>{{ file }}</span>
-                    </span>
-                    <button class="btn btn-delete" onclick="deleteFile('{{ file }}')">
-                        <i class="fas fa-trash"></i>
-                        Delete
-                    </button>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-        {% endif %}
-
-        <!-- Action Buttons -->
-        <div class="action-buttons">
-            {% if uploaded_files %}
-            <button class="btn btn-primary btn-large" id="startChatBtn">
-                <i class="fas fa-comments"></i>
-                Start Chatting
-            </button>
-            {% else %}
-            <p class="no-files-message">
-                <i class="fas fa-exclamation-circle"></i>
-                Upload at least one PDF file to continue
-            </p>
-            {% endif %}
-        </div>
+    <div class="actions">
+      <button id="build-rag">Build RAG</button>
+      <a href="{{ url_for('chat_page') }}" class="button-link">Open Chat</a>
+      <button id="new-session">New Session</button>
     </div>
-</div>
-
-<!-- Loading Spinner -->
-<div id="loadingSpinner" class="loading-spinner" style="display: none;">
-    <div class="spinner"></div>
-    <p><i class="fas fa-cog fa-spin"></i> Processing documents...</p>
-</div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-    const uploadArea = document.getElementById('uploadArea');
-    const fileInput = document.getElementById('fileInput');
-    const browseBtn = document.getElementById('browseBtn');
-    const statusMessage = document.getElementById('statusMessage');
-    const startChatBtn = document.getElementById('startChatBtn');
-    const loadingSpinner = document.getElementById('loadingSpinner');
-
-    // Browse button with smooth animation
-    browseBtn.addEventListener('click', () => {
-        browseBtn.style.transform = 'scale(0.95)';
-        setTimeout(() => {
-            browseBtn.style.transform = 'scale(1)';
-            fileInput.click();
-        }, 50);
+  </div>
+  <script>
+    document.getElementById('upload-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.target);
+      const response = await fetch('{{ url_for("upload_documents") }}', { method: 'POST', body: formData });
+      const data = await response.json();
+      document.getElementById('upload-status').textContent = data.message || data.error;
+      if (response.ok) window.location.reload();
     });
 
-    // Drag and drop
-    uploadArea.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        uploadArea.classList.add('dragover');
+    document.getElementById('settings-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const formData = new FormData(event.target);
+      const response = await fetch('{{ url_for("update_settings") }}', { method: 'POST', body: formData });
+      const data = await response.json();
+      document.getElementById('settings-status').textContent = data.message || data.error;
     });
 
-    uploadArea.addEventListener('dragleave', () => {
-        uploadArea.classList.remove('dragover');
+    document.getElementById('build-rag').addEventListener('click', async () => {
+      const response = await fetch('{{ url_for("build_rag") }}', { method: 'POST' });
+      const data = await response.json();
+      document.getElementById('upload-status').textContent = data.message || data.error;
     });
 
-    uploadArea.addEventListener('drop', (e) => {
-        e.preventDefault();
-        uploadArea.classList.remove('dragover');
-        const files = e.dataTransfer.files;
-        handleFiles(files);
+    document.getElementById('new-session').addEventListener('click', async () => {
+      const response = await fetch('{{ url_for("new_session") }}', { method: 'POST' });
+      const data = await response.json();
+      document.getElementById('upload-status').textContent = data.message || data.error;
+      if (response.ok) window.location.reload();
     });
-
-    // File input change
-    fileInput.addEventListener('change', (e) => {
-        handleFiles(e.target.files);
-    });
-
-    function handleFiles(files) {
-        for (let file of files) {
-            if (file.type !== 'application/pdf') {
-                showStatus(`<i class="fas fa-times-circle"></i> ${file.name} is not a PDF file`, 'error');
-                continue;
-            }
-
-            if (file.size > 50 * 1024 * 1024) {
-                showStatus(`<i class="fas fa-times-circle"></i> ${file.name} is too large (max 50MB)`, 'error');
-                continue;
-            }
-
-            uploadFile(file);
-        }
-    }
-
-    function uploadFile(file) {
-        const formData = new FormData();
-        formData.append('file', file);
-
-        fetch('/upload', {
-            method: 'POST',
-            body: formData
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showStatus(`<i class="fas fa-check-circle"></i> ${data.message}`, 'success');
-                setTimeout(() => location.reload(), 1500);
-            } else {
-                showStatus(`<i class="fas fa-times-circle"></i> ${data.message}`, 'error');
-            }
-        })
-        .catch(error => {
-            showStatus(`<i class="fas fa-times-circle"></i> Error: ${error}`, 'error');
-        });
-    }
-
-    function deleteFile(filename) {
-        if (!confirm(`Delete "${filename}"?`)) return;
-
-        fetch(`/delete/${filename}`, {
-            method: 'POST'
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                showStatus(`<i class="fas fa-check-circle"></i> ${data.message}`, 'success');
-                setTimeout(() => location.reload(), 1000);
-            } else {
-                showStatus(`<i class="fas fa-times-circle"></i> ${data.message}`, 'error');
-            }
-        });
-    }
-
-    function showStatus(message, type) {
-        statusMessage.innerHTML = message;
-        statusMessage.className = `status-message ${type}`;
-        statusMessage.style.display = 'flex';
-    }
-
-    // Start chat
-    if (startChatBtn) {
-        startChatBtn.addEventListener('click', () => {
-            loadingSpinner.style.display = 'flex';
-            startChatBtn.disabled = true;
-
-            fetch('/start-chat', {
-                method: 'POST'
-            })
-            .then(response => response.json())
-            .then(data => {
-                loadingSpinner.style.display = 'none';
-                if (data.success) {
-                    showStatus(`<i class="fas fa-check-circle"></i> ${data.message}`, 'success');
-                    setTimeout(() => window.location.href = '/chat', 2000);
-                } else {
-                    showStatus(`<i class="fas fa-times-circle"></i> ${data.message}`, 'error');
-                    startChatBtn.disabled = false;
-                }
-            })
-            .catch(error => {
-                loadingSpinner.style.display = 'none';
-                showStatus(`<i class="fas fa-times-circle"></i> Error: ${error}`, 'error');
-                startChatBtn.disabled = false;
-            });
-        });
-    }
-</script>
-{% endblock %}
+  </script>
+</body>
+</html>

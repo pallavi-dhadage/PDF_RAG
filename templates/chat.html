@@ -1,188 +1,77 @@
-{% extends "base.html" %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat - PDF RAG</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="container">
+    <h1>PDF RAG Chat</h1>
+    <p>Ask questions about your uploaded documents, with streamed responses and export support.</p>
+    <div class="actions">
+      <a href="{{ url_for('index') }}" class="button-link">Back to Upload</a>
+      <a href="{{ url_for('export_chat') }}?format=json" class="button-link">Export JSON</a>
+      <a href="{{ url_for('export_chat') }}?format=txt" class="button-link">Export TXT</a>
+    </div>
 
-{% block title %}Chat - PDF RAG Chatbot{% endblock %}
-
-{% block header_actions %}
-<span class="chat-status">
-    <i class="fas fa-book"></i>
-    {{ uploaded_files|length }} document(s) loaded
-</span>
-<button class="btn btn-secondary btn-small" onclick="endChat()">
-    <i class="fas fa-arrow-left"></i>
-    Back to Upload
-</button>
-{% endblock %}
-
-{% block content %}
-<div class="chat-container">
-    <!-- Chat Messages -->
-    <div class="chat-messages" id="chatMessages">
-        <div class="message bot-message">
-            <div class="message-content">
-                <p><i class="fas fa-hand"></i> Hello! I'm ready to answer questions about your uploaded documents.</p>
-                <p style="font-size: 0.9em; margin-top: 8px; opacity: 0.8;">
-                    <i class="fas fa-lightbulb"></i>
-                    Ask me anything related to the content of your PDFs.
-                </p>
-            </div>
+    <div id="chat-log" class="chat-log">
+      {% for item in history %}
+        <div class="message {{ item.role }}">
+          <strong>{{ item.role | upper }}</strong>
+          <div>{{ item.content }}</div>
+          {% if item.sources %}
+            <div class="sources">Sources: {{ item.sources | map(attribute='source') | join(', ') }}</div>
+          {% endif %}
         </div>
+      {% endfor %}
     </div>
 
-    <!-- Chat Input -->
-    <div class="chat-input-section">
-        <form id="chatForm" onsubmit="sendMessage(event)">
-            <div class="input-wrapper">
-                <input
-                    type="text"
-                    id="queryInput"
-                    placeholder="Ask a question about your documents..."
-                    autocomplete="off"
-                    required
-                >
-                <button type="submit" class="btn btn-primary btn-send">
-                    <i class="fas fa-paper-plane"></i>
-                    Send
-                </button>
-            </div>
-        </form>
-    </div>
+    <form id="chat-form">
+      <textarea id="message" rows="3" placeholder="Ask a question about your PDFs"></textarea>
+      <button type="submit">Send</button>
+    </form>
+    <div id="chat-status" class="status"></div>
+  </div>
 
-    <!-- Loading Indicator -->
-    <div id="loadingIndicator" class="loading-indicator" style="display: none;">
-        <div class="spinner-small"></div>
-        <span><i class="fas fa-brain"></i> Thinking...</span>
-    </div>
-</div>
-{% endblock %}
+  <script>
+    const form = document.getElementById('chat-form');
+    const log = document.getElementById('chat-log');
+    const status = document.getElementById('chat-status');
 
-{% block extra_js %}
-<script>
-    const chatMessages = document.getElementById('chatMessages');
-    const queryInput = document.getElementById('queryInput');
-    const chatForm = document.getElementById('chatForm');
-    const loadingIndicator = document.getElementById('loadingIndicator');
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = document.getElementById('message').value.trim();
+      if (!message) return;
+      const userMessage = document.createElement('div');
+      userMessage.className = 'message user';
+      userMessage.innerHTML = '<strong>USER</strong><div>' + message + '</div>';
+      log.appendChild(userMessage);
+      document.getElementById('message').value = '';
+      status.textContent = 'Generating response...';
 
-    function sendMessage(event) {
-        event.preventDefault();
-        const query = queryInput.value.trim();
-        
-        if (!query) return;
-
-        // Add user message to chat with animation
-        addMessage(query, 'user');
-        queryInput.value = '';
-        queryInput.focus();
-
-        // Show loading indicator
-        loadingIndicator.style.display = 'flex';
-
-        // Send query to backend
-        fetch('/query', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ query: query })
-        })
-        .then(response => response.json())
-        .then(data => {
-            loadingIndicator.style.display = 'none';
-            
-            if (data.success) {
-                addMessage(data.response, 'bot', data.sources);
-            } else {
-                addMessage(`<i class="fas fa-exclamation-circle"></i> Error: ${data.message}`, 'error');
-            }
-        })
-        .catch(error => {
-            loadingIndicator.style.display = 'none';
-            addMessage(`<i class="fas fa-exclamation-circle"></i> Error: Failed to get response`, 'error');
-            console.error('Error:', error);
-        });
-    }
-
-    function addMessage(text, type = 'user', sources = []) {
-        const messageDiv = document.createElement('div');
-        messageDiv.className = `message ${type}-message`;
-
-        let content = '<div class="message-content">';
-        
-        // Parse markdown for bot messages, escape HTML for user messages
-        if (type === 'bot') {
-            try {
-                content += marked.parse(escapeHtml(text));
-            } catch (e) {
-                content += `<p>${escapeHtml(text)}</p>`;
-            }
-        } else if (type === 'error') {
-            content += `<p>${text}</p>`;
-        } else {
-            // User message - just wrap in p tag
-            content += `<p>${escapeHtml(text)}</p>`;
-        }
-        
-        if (sources && sources.length > 0) {
-            content += `<div class="message-sources">
-                <strong><i class="fas fa-file-alt"></i> Sources:</strong>
-                <div style="margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                    ${sources.map(src => `<span style="background: rgba(0,0,0,0.1); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.85em;">📄 ${escapeHtml(src)}</span>`).join('')}
-                </div>
-            </div>`;
-        }
-        
-        content += '</div>';
-        messageDiv.innerHTML = content;
-
-        chatMessages.appendChild(messageDiv);
-        
-        // Smooth scroll to bottom
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
-
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
-    }
-
-    function endChat() {
-        if (confirm('End chat session and return to upload page?')) {
-            fetch('/clear-session', { method: 'POST' })
-            .then(() => window.location.href = '/');
-        }
-    }
-
-    // Focus input on load
-    queryInput.focus();
-
-    // Enter key handler with shift for new line support
-    chatForm.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage(e);
-        }
+      const response = await fetch('{{ url_for("chat") }}', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, stream: true })
+      });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let assistantMessage = document.createElement('div');
+      assistantMessage.className = 'message assistant';
+      assistantMessage.innerHTML = '<strong>ASSISTANT</strong><div></div>';
+      log.appendChild(assistantMessage);
+      const textBox = assistantMessage.querySelector('div');
+      let buffer = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        textBox.innerHTML = buffer.replace(/\n/g, '<br>');
+      }
+      status.textContent = 'Done';
     });
-</script>
-
-<style>
-    .chat-status {
-        font-size: 0.9em;
-        color: white;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        animation: slideDown 0.4s ease-out;
-    }
-    
-    @keyframes slideDown {
-        from {
-            opacity: 0;
-            transform: translateY(-10px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-</style>
-{% endblock %}
+  </script>
+</body>
+</html>

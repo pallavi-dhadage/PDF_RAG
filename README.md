@@ -4,12 +4,15 @@ A modern web application that lets you upload PDF documents and chat with them u
 
 ## Features
 
-- **PDF Upload** – Drag-and-drop support for multiple PDFs  
+- **PDF Upload** – Upload multiple PDFs and keep them scoped to the active session  
 - **Document Management** – View and delete uploaded documents  
+- **Persistent Vector Store** – FAISS indexes are saved to disk for reuse between runs  
 - **Local RAG Pipeline** – Fully local with Ollama (no cloud dependencies)  
 - **Conversational AI** – Chat interface powered by Llama 3.2 3B  
-- **Fast Embeddings** – Nomic embedding model for efficient semantic search  
-- **Source Attribution** – See which documents your answers come from  
+- **Multi-language Support** – Configure the response language and prompt template from the web UI  
+- **Web-based Tuning** – Adjust chunking, retrieval depth, temperature, and more without editing code  
+- **Exportable History** – Download chat history as JSON or TXT  
+- **Streaming Responses** – Receive assistant output progressively while it is being generated  
 - **Modern UI** – Clean, responsive design with real-time chat  
 
 ## Prerequisites
